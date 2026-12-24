@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор среднего балла</title>
+<style>
+  /* ============ Светлая тема (по умолчанию) ============ */
+  :root{
+    --bg-base:#f7f6fb;
+    --bg-glow-1:#ece8ff;
+    --bg-glow-2:#e3f3ff;
+
+    --card-bg:#ffffff;
+    --card-shadow:0 26px 50px -34px rgba(22,21,29,.35), 0 2px 6px rgba(22,21,29,.04);
+
+    --ink:#16151d;
+    --body:#3a3846;
+    --mute:#8b8798;
+    --hairline:#e8e5f2;
+    --inner-line:#f1eff8;
+    --soft:#f4f3f8;
+    --soft-hover:#ffffff;
+
+    --chip-bg:#f1eeff;
+    --accent:#6d5efc;
+
+    --solid-bg:#16151d;
+    --solid-fg:#ffffff;
+    --solid-hover:#2a2838;
+    --solid-shadow:0 12px 22px -12px rgba(22,21,29,.7);
+
+    --tag-del-hover:rgba(0,0,0,.06);
+    --icon-btn-color:#b6b2c4;
+
+    --g2:#ef4444;
+    --g3:#f59e0b;
+    --g4:#3b82f6;
+    --g5:#10b981;
+
+    /* Summary (светлая) */
+    --sum-bg:linear-gradient(150deg,#ffffff 0%,#f3f1ff 72%);
+    --sum-border:#e8e5f2;
+    --sum-shadow:0 26px 50px -34px rgba(109,94,252,.32), 0 2px 6px rgba(22,21,29,.05);
+    --sum-glow:rgba(109,94,252,.22);
+    --sum-label:#6e6a80;
+    --sum-value:#16151d;
+    --sum-unit:rgba(22,21,29,.45);
+    --sum-icon-bg:#ede9ff;
+    --sum-icon-color:#6d5efc;
+    --sum-tick:#9d99ad;
+    --dot-bg:#ffffff;
+    --dot-ring:rgba(22,21,29,.14);
+    --dot-shadow:0 6px 14px rgba(22,21,29,.28);
+  }
+
+  /* ============ Тёмная тема ============ */
+  html[data-theme="dark"]{
+    --bg-base:#0c0b11;
+    --bg-glow-1:#1d1938;
+    --bg-glow-2:#0e2436;
+
+    --card-bg:#16151e;
+    --card-shadow:0 26px 50px -34px rgba(0,0,0,.85), 0 2px 6px rgba(0,0,0,.35);
+
+    --ink:#f4f3f8;
+    --body:#c7c4d6;
+    --mute:#807c94;
+    --hairline:#272433;
+    --inner-line:#211f2d;
+    --soft:#1e1c29;
+    --soft-hover:#282536;
+
+    --chip-bg:#282242;
+    --accent:#8b7eff;
+
+    --solid-bg:#f4f3f8;
+    --solid-fg:#16151d;
+    --solid-hover:#ffffff;
+    --solid-shadow:0 12px 22px -12px rgba(0,0,0,.8);
+
+    --tag-del-hover:rgba(255,255,255,.1);
+    --icon-btn-color:#6f6b82;
+
+    /* Summary (тёмная) */
+    --sum-bg:linear-gradient(150deg,#1f1d2b 0%,#131218 72%);
+    --sum-border:rgba(255,255,255,.06);
+    --sum-shadow:0 28px 54px -32px rgba(0,0,0,.85);
+    --sum-glow:rgba(109,94,252,.5);
+    --sum-label:rgba(255,255,255,.55);
+    --sum-value:#ffffff;
+    --sum-unit:rgba(255,255,255,.4);
+    --sum-icon-bg:rgba(255,255,255,.08);
+    --sum-icon-color:#a78bfa;
+    --sum-tick:rgba(255,255,255,.35);
+    --dot-bg:#ffffff;
+    --dot-ring:rgba(255,255,255,.15);
+    --dot-shadow:0 6px 14px rgba(0,0,0,.5);
+  }
+
+  *{box-sizing:border-box}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--body);
+    background:
+      radial-gradient(820px 460px at 12% -8%, var(--bg-glow-1) 0%, transparent 62%),
+      radial-gradient(700px 420px at 92% -4%, var(--bg-glow-2) 0%, transparent 58%),
+      var(--bg-base);
+    -webkit-font-smoothing:antialiased;
+    padding:56px 20px 72px;
+    display:flex;
+    justify-content:center;
+    transition:background-color .25s ease, color .25s ease;
+  }
+
+  .wrap{width:100%;max-width:580px;position:relative}
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle{
+    position:absolute;
+    top:-42px;right:0;
+    width:38px;height:38px;
+    border:1px solid var(--hairline);
+    border-radius:12px;
+    background:var(--card-bg);
+    color:var(--ink);
+    display:grid;place-items:center;
+    cursor:pointer;
+    box-shadow:var(--card-shadow);
+    transition:background-color .2s, border-color .2s, color .2s, transform .12s;
+  }
+  .theme-toggle:hover{background:var(--soft);transform:translateY(-1px)}
+  .theme-toggle:active{transform:scale(.94)}
+
+  .theme-toggle .icon-sun{display:none}
+  html[data-theme="dark"] .theme-toggle .icon-moon{display:none}
+  html[data-theme="dark"] .theme-toggle .icon-sun{display:block}
+
+  /* ---------- Header ---------- */
+  .head{text-align:center;margin-bottom:26px}
+
+  .logo{
+    width:52px;height:52px;margin:0 auto 16px;
+    border-radius:17px;
+    display:grid;place-items:center;
+    color:#fff;
+    background:linear-gradient(140deg,#7c6cff,#5b4de0);
+    box-shadow:0 14px 26px -10px rgba(109,94,252,.75);
+  }
+
+  .head h1{
+    margin:0 0 8px;
+    font-size:25px;line-height:1.15;
+    letter-spacing:-.025em;
+    color:var(--ink);
+    font-weight:650;
+  }
+
+  .head p{margin:0;font-size:14px;color:var(--mute)}
+
+  /* ---------- Card ---------- */
+  .card{
+    background:var(--card-bg);
+    border:1px solid var(--hairline);
+    border-radius:20px;
+    padding:20px;
+    margin-bottom:16px;
+    box-shadow:var(--card-shadow);
+    transition:background-color .25s, border-color .25s;
+  }
+
+  .card-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:2px 4px 14px;
+    margin-bottom:16px;
+    border-bottom:1px solid var(--inner-line);
+    transition:border-color .25s;
+  }
+
+  .card-title{
+    display:flex;align-items:center;gap:8px;
+    font-size:13px;font-weight:600;letter-spacing:-.01em;
+    color:var(--ink);
+  }
+  .card-title svg{color:var(--mute)}
+
+  .chip-count{
+    font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    color:var(--accent);
+    background:var(--chip-bg);
+    padding:4px 7px;border-radius:6px;
+  }
+
+  .icon-btn{
+    width:32px;height:32px;border:0;border-radius:10px;
+    background:transparent;color:var(--icon-btn-color);
+    display:grid;place-items:center;cursor:pointer;
+    transition:background .16s,color .16s,transform .16s;
+  }
+  .icon-btn:hover{background:var(--soft);color:var(--ink)}
+  .icon-btn:active{transform:scale(.94)}
+
+  /* ---------- Pickers ---------- */
+  .picker-group{display:flex;flex-direction:column;gap:14px}
+
+  .picker-row{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:12px;
+  }
+
+  .picker-label{
+    font-size:12px;font-weight:600;
+    color:var(--mute);
+    min-width:52px;
+    text-transform:uppercase;
+    letter-spacing:.03em;
+  }
+
+  .grades, .scores{
+    display:inline-flex;
+    gap:3px;
+    padding:4px;
+    border-radius:12px;
+    background:var(--soft);
+    position:relative;
+    transition:background-color .25s;
+  }
+
+  .grades input, .scores input{
+    position:absolute;opacity:0;width:0;height:0;pointer-events:none;
+  }
+
+  .grade{
+    width:42px;height:36px;
+    display:grid;place-items:center;
+    border-radius:9px;
+    font:600 14px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    color:var(--mute);
+    cursor:pointer;user-select:none;
+    transition:background .16s,color .16s,box-shadow .16s,transform .1s;
+  }
+
+  .score{
+    min-width:44px;height:36px;padding:0 8px;
+    display:grid;place-items:center;
+    border-radius:9px;
+    font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    color:var(--mute);
+    cursor:pointer;user-select:none;
+    transition:background .16s,color .16s,box-shadow .16s,transform .1s;
+  }
+
+  .grade:hover, .score:hover{
+    background:var(--soft-hover);
+    color:var(--ink);
+    box-shadow:0 1px 3px rgba(0,0,0,.1);
+  }
+  .grade:active, .score:active{transform:scale(.94)}
+
+  .grade-2{--gc:var(--g2)}
+  .grade-3{--gc:var(--g3)}
+  .grade-4{--gc:var(--g4)}
+  .grade-5{--gc:var(--g5)}
+
+  .grades input:checked + .grade{
+    background:var(--gc);
+    color:#fff;
+    box-shadow:0 8px 16px -6px var(--gc);
+  }
+  .grades input:checked + .grade:hover{background:var(--gc);color:#fff}
+
+  .scores input:checked + .score{
+    background:var(--solid-bg);
+    color:var(--solid-fg);
+    box-shadow:0 8px 16px -6px rgba(0,0,0,.45);
+  }
+  .scores input:checked + .score:hover{background:var(--solid-bg);color:var(--solid-fg)}
+
+  .grades input:focus-visible + .grade,
+  .scores input:focus-visible + .score{
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+  }
+
+  /* ---------- Add button ---------- */
+  .add-btn{
+    height:44px;padding:0 20px;border:0;border-radius:12px;
+    background:var(--solid-bg);
+    color:var(--solid-fg);
+    font-family:inherit;font-size:14px;font-weight:600;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    cursor:pointer;
+    transition:background .16s,transform .1s,box-shadow .16s,color .16s;
+    box-shadow:var(--solid-shadow);
+    margin-top:2px;
+  }
+  .add-btn:hover{background:var(--solid-hover)}
+  .add-btn:active{transform:scale(.97)}
+
+  /* ---------- Added grades ---------- */
+  .added-box{
+    margin-top:20px;
+    padding-top:16px;
+    border-top:1px solid var(--inner-line);
+    transition:border-color .25s;
+  }
+
+  .added-label{font-size:12px;color:var(--mute);margin-bottom:10px}
+
+  .grade-list{
+    display:flex;flex-wrap:wrap;gap:8px;min-height:32px;
+  }
+
+  .grade-tag{
+    display:inline-flex;align-items:center;gap:6px;
+    height:32px;padding:0 6px 0 10px;border-radius:9px;
+    background:var(--soft);
+    font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    color:var(--ink);
+    transition:background-color .25s,color .25s;
+  }
+
+  .grade-tag[data-v="2"]{color:var(--g2);background:rgba(239,68,68,.12)}
+  .grade-tag[data-v="3"]{color:#d97706;background:rgba(245,158,11,.14)}
+  .grade-tag[data-v="4"]{color:#3b82f6;background:rgba(59,130,246,.14)}
+  .grade-tag[data-v="5"]{color:#10b981;background:rgba(16,185,129,.14)}
+
+  html[data-theme="dark"] .grade-tag[data-v="2"]{color:#fca5a5}
+  html[data-theme="dark"] .grade-tag[data-v="3"]{color:#fcd34d}
+  html[data-theme="dark"] .grade-tag[data-v="4"]{color:#93c5fd}
+  html[data-theme="dark"] .grade-tag[data-v="5"]{color:#6ee7b7}
+
+  .tag-score{font-weight:500;opacity:.65;font-size:11.5px}
+
+  .tag-del{
+    width:20px;height:20px;border:0;border-radius:6px;
+    background:transparent;color:inherit;opacity:.55;
+    display:grid;place-items:center;cursor:pointer;
+    transition:opacity .16s,background .16s;
+  }
+  .tag-del:hover{opacity:1;background:var(--tag-del-hover)}
+
+  .empty-hint{font-size:13px;color:var(--mute)}
+
+  /* ---------- Summary (адаптируется под тему) ---------- */
+  .summary{
+    position:relative;overflow:hidden;
+    border-radius:20px;padding:22px 24px 24px;
+    background:var(--sum-bg);
+    color:var(--sum-value);
+    border:1px solid var(--sum-border);
+    box-shadow:var(--sum-shadow);
+    transition:background .25s ease, border-color .25s ease, color .25s ease, box-shadow .25s ease;
+  }
+
+  .summary::after{
+    content:"";
+    position:absolute;right:-70px;top:-90px;
+    width:250px;height:250px;border-radius:50%;
+    background:radial-gradient(circle,var(--sum-glow),transparent 68%);
+    pointer-events:none;
+    transition:background .25s ease;
+  }
+
+  .sum-top{
+    display:flex;align-items:center;justify-content:space-between;
+    position:relative;z-index:1;
+  }
+
+  .sum-label{
+    font-size:12.5px;font-weight:500;letter-spacing:.02em;
+    color:var(--sum-label);
+    transition:color .25s ease;
+  }
+
+  .sum-icon{
+    width:30px;height:30px;border-radius:10px;
+    display:grid;place-items:center;
+    background:var(--sum-icon-bg);
+    color:var(--sum-icon-color);
+    transition:background .25s ease, color .25s ease;
+  }
+
+  .sum-value{
+    position:relative;z-index:1;
+    margin:12px 0 20px;
+    font:700 44px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    letter-spacing:-.045em;
+    color:var(--sum-value);
+    transition:color .25s ease;
+  }
+  .sum-value span{
+    font-size:16px;font-weight:500;letter-spacing:0;
+    color:var(--sum-unit);margin-left:8px;
+    transition:color .25s ease;
+  }
+
+  .scale{position:relative;z-index:1}
+
+  .track{
+    position:relative;height:8px;border-radius:99px;
+    background:linear-gradient(90deg,
+      rgba(239,68,68,.75),
+      rgba(245,158,11,.75),
+      rgba(59,130,246,.75),
+      rgba(16,185,129,.85));
+  }
+
+  .dot{
+    position:absolute;top:50%;left:0%;
+    transform:translate(-50%,-50%);
+    width:16px;height:16px;border-radius:50%;
+    background:var(--dot-bg);
+    box-shadow:0 0 0 4px var(--dot-ring), var(--dot-shadow);
+    transition:left .25s cubic-bezier(.34,1.56,.64,1), background .25s ease, box-shadow .25s ease;
+    opacity:0;
+  }
+  .dot.visible{opacity:1}
+
+  .ticks{
+    display:flex;justify-content:space-between;
+    margin-top:10px;
+    font:600 11px/1 ui-monospace,Menlo,monospace;
+    color:var(--sum-tick);
+    transition:color .25s ease;
+  }
+
+  @media (max-width:480px){
+    body{padding:56px 14px 56px}
+    .theme-toggle{top:-44px;right:0}
+    .picker-label{min-width:100%}
+    .add-btn{width:100%}
+    .sum-value{font-size:38px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Кнопка переключения темы -->
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Переключить тему" title="Сменить тему">
+    <!-- Lucide moon -->
+    <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>
+    </svg>
+    <!-- Lucide sun -->
+    <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+    </svg>
+  </button>
+
+  <!-- ===== Header ===== -->
+  <header class="head">
+    <div class="logo">
+      <svg viewBox="0 0 256 256" width="26" height="26" aria-hidden="true">
+        <path fill="currentColor" d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24m45.66 85.66l-56 56a8 8 0 0 1-11.32 0l-24-24a8 8 0 0 1 11.32-11.32L112 148.69l50.34-50.35a8 8 0 0 1 11.32 11.32"/>
+      </svg>
+    </div>
+    <h1>Калькулятор среднего балла</h1>
+    <p>Выберите оценку, балл и нажмите «Добавить»</p>
+  </header>
+
+  <!-- ===== Основная карточка ===== -->
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="5" y="3" width="14" height="18" rx="2"/>
+          <path d="M5 17h14"/>
+        </svg>
+        <span>Оценка</span>
+        <span class="chip-count" id="countChip">0</span>
+      </div>
+
+      <button class="icon-btn" id="clearBtn" type="button" aria-label="Очистить все оценки" title="Обновить / очистить">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 0 1 9-9a9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+          <path d="M21 3v5h-5m5 4a9 9 0 0 1-9 9a9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+          <path d="M8 16H3v5"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="picker-group">
+      <!-- Оценка 2–5 -->
+      <div class="picker-row">
+        <span class="picker-label">Оценка</span>
+        <div class="grades" role="radiogroup" aria-label="Выбор оценки от 2 до 5">
+          <input type="radio" name="grade" id="g-2" value="2" checked>
+          <label class="grade grade-2" for="g-2">2</label>
+
+          <input type="radio" name="grade" id="g-3" value="3">
+          <label class="grade grade-3" for="g-3">3</label>
+
+          <input type="radio" name="grade" id="g-4" value="4">
+          <label class="grade grade-4" for="g-4">4</label>
+
+          <input type="radio" name="grade" id="g-5" value="5">
+          <label class="grade grade-5" for="g-5">5</label>
+        </div>
+      </div>
+
+      <!-- Балл -->
+      <div class="picker-row">
+        <span class="picker-label">Балл</span>
+        <div class="scores" role="radiogroup" aria-label="Выбор балла">
+          <input type="radio" name="score" id="s-15" value="15" checked>
+          <label class="score" for="s-15">15</label>
+
+          <input type="radio" name="score" id="s-20" value="20">
+          <label class="score" for="s-20">20</label>
+
+          <input type="radio" name="score" id="s-25" value="25">
+          <label class="score" for="s-25">25</label>
+
+          <input type="radio" name="score" id="s-30" value="30">
+          <label class="score" for="s-30">30</label>
+
+          <input type="radio" name="score" id="s-50" value="50">
+          <label class="score" for="s-50">50</label>
+        </div>
+      </div>
+
+      <!-- Добавить -->
+      <button class="add-btn" id="addBtn" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14m-7-7v14"/>
+        </svg>
+        Добавить
+      </button>
+    </div>
+
+    <!-- Добавленные оценки -->
+    <div class="added-box">
+      <div class="added-label">Добавленные оценки:</div>
+      <div class="grade-list" id="gradeList">
+        <span class="empty-hint">Пока ничего не добавлено</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Средний балл ===== -->
+  <section class="summary">
+    <div class="sum-top">
+      <span class="sum-label">Средний балл (взвешенный)</span>
+      <span class="sum-icon">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/>
+        </svg>
+      </span>
+    </div>
+
+    <div class="sum-value" id="avgValue">—<span>/ 5</span></div>
+
+    <div class="scale">
+      <div class="track">
+        <div class="dot" id="avgDot"></div>
+      </div>
+      <div class="ticks">
+        <span>2</span><span>3</span><span>4</span><span>5</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  /* ================= Тема ================= */
+  const themeToggle = document.getElementById('themeToggle');
+  const root = document.documentElement;
+
+  function applyTheme(theme) {
+    root.setAttribute('data-theme', theme);
+    try { localStorage.setItem('grade-calc-theme', theme); } catch (e) {}
+  }
+
+  (function initTheme() {
+    let saved = null;
+    try { saved = localStorage.getItem('grade-calc-theme'); } catch (e) {}
+    if (saved === 'dark' || saved === 'light') {
+      applyTheme(saved);
+    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      applyTheme('dark');
+    } else {
+      applyTheme('light');
+    }
+  })();
+
+  themeToggle.addEventListener('click', () => {
+    const current = root.getAttribute('data-theme');
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ================= Калькулятор ================= */
+  const entries = [];
+  const gradeList = document.getElementById('gradeList');
+  const countChip = document.getElementById('countChip');
+  const avgValue = document.getElementById('avgValue');
+  const avgDot = document.getElementById('avgDot');
+
+  const addBtn = document.getElementById('addBtn');
+  const clearBtn = document.getElementById('clearBtn');
+
+  function render() {
+    if (entries.length === 0) {
+      gradeList.innerHTML = '<span class="empty-hint">Пока ничего не добавлено</span>';
+    } else {
+      gradeList.innerHTML = entries.map((item, i) => `
+        <span class="grade-tag" data-v="${item.grade}">
+          ${item.grade}
+          <span class="tag-score">× ${item.score}</span>
+          <button class="tag-del" type="button" data-index="${i}" aria-label="Удалить оценку ${item.grade}" title="Удалить">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
+                 stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </span>
+      `).join('');
+    }
+
+    countChip.textContent = entries.length;
+
+    if (entries.length === 0) {
+      avgValue.innerHTML = '—<span>/ 5</span>';
+      avgDot.classList.remove('visible');
+    } else {
+      const totalScore = entries.reduce((sum, e) => sum + e.score, 0);
+      const weightedSum = entries.reduce((sum, e) => sum + e.grade * e.score, 0);
+      const avg = weightedSum / totalScore;
+
+      avgValue.innerHTML = `${avg.toFixed(2)}<span>/ 5</span>`;
+      const pct = Math.max(0, Math.min(100, ((avg - 2) / 3) * 100));
+      avgDot.style.left = pct + '%';
+      avgDot.classList.add('visible');
+    }
+  }
+
+  addBtn.addEventListener('click', () => {
+    const gradeEl = document.querySelector('input[name="grade"]:checked');
+    const scoreEl = document.querySelector('input[name="score"]:checked');
+    if (!gradeEl || !scoreEl) return;
+
+    entries.push({
+      grade: Number(gradeEl.value),
+      score: Number(scoreEl.value)
+    });
+    render();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    entries.length = 0;
+    render();
+  });
+
+  gradeList.addEventListener('click', (e) => {
+    const btn = e.target.closest('.tag-del');
+    if (!btn) return;
+    const idx = Number(btn.dataset.index);
+    entries.splice(idx, 1);
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
