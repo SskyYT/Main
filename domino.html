@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Счёт баллов для Домино</title>
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('grade-calc-theme'); } catch (e) {}
+    if (t !== 'dark' && t !== 'light') {
+      t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<style>
+  /* ============ Светлая тема ============ */
+  :root{
+    --bg-base:#f7f6fb;
+    --card-bg:#ffffff;
+    --card-shadow:0 26px 50px -34px rgba(22,21,29,.35), 0 2px 6px rgba(22,21,29,.04);
+
+    --ink:#16151d;
+    --body:#3a3846;
+    --mute:#8b8798;
+    --hairline:#e8e5f2;
+    --inner-line:#f1eff8;
+    --soft:#f4f3f8;
+    --soft-hover:#ffffff;
+
+    --chip-bg:#f1eeff;
+    --accent:#6d5efc;
+
+    --solid-bg:#16151d;
+    --solid-fg:#ffffff;
+    --solid-hover:#2a2838;
+    --solid-shadow:0 12px 22px -12px rgba(22,21,29,.7);
+
+    --icon-btn-color:#b6b2c4;
+
+    --sum-bg:linear-gradient(150deg,#ffffff 0%,#f3f1ff 72%);
+    --sum-border:#e8e5f2;
+    --sum-shadow:0 26px 50px -34px rgba(109,94,252,.32), 0 2px 6px rgba(22,21,29,.05);
+    --sum-glow:rgba(109,94,252,.22);
+    --sum-label:#6e6a80;
+    --sum-value:#16151d;
+    --sum-unit:rgba(22,21,29,.45);
+    --sum-icon-bg:#ede9ff;
+    --sum-icon-color:#6d5efc;
+  }
+
+  /* ============ Тёмная тема ============ */
+  html[data-theme="dark"]{
+    --bg-base:#0c0b11;
+    --card-bg:#16151e;
+    --card-shadow:0 26px 50px -34px rgba(0,0,0,.85), 0 2px 6px rgba(0,0,0,.35);
+
+    --ink:#f4f3f8;
+    --body:#c7c4d6;
+    --mute:#807c94;
+    --hairline:#272433;
+    --inner-line:#211f2d;
+    --soft:#1e1c29;
+    --soft-hover:#282536;
+
+    --chip-bg:#282242;
+    --accent:#8b7eff;
+
+    --solid-bg:#f4f3f8;
+    --solid-fg:#16151d;
+    --solid-hover:#ffffff;
+    --solid-shadow:0 12px 22px -12px rgba(0,0,0,.8);
+
+    --icon-btn-color:#6f6b82;
+
+    --sum-bg:linear-gradient(150deg,#1f1d2b 0%,#131218 72%);
+    --sum-border:rgba(255,255,255,.06);
+    --sum-shadow:0 28px 54px -32px rgba(0,0,0,.85);
+    --sum-glow:rgba(109,94,252,.5);
+    --sum-label:rgba(255,255,255,.55);
+    --sum-value:#ffffff;
+    --sum-unit:rgba(255,255,255,.4);
+    --sum-icon-bg:rgba(255,255,255,.08);
+    --sum-icon-color:#a78bfa;
+  }
+
+  *{box-sizing:border-box}
+
+  *, *::before, *::after{
+    transition-property: background-color, border-color, color, box-shadow, fill, stroke, opacity;
+    transition-duration: .38s;
+    transition-timing-function: ease;
+  }
+
+  html, body{
+    transition: background-color .45s ease, color .45s ease;
+  }
+
+  html.theme-changing *,
+  html.theme-changing *::before,
+  html.theme-changing *::after,
+  html.theme-changing,
+  html.theme-changing body{
+    transition: none !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root){
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(root){ z-index: 1; }
+  ::view-transition-new(root){
+    z-index: 2;
+    clip-path: circle(0px at 50vw 50vh);
+  }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--body);
+    background-color:var(--bg-base);
+    -webkit-font-smoothing:antialiased;
+    padding:56px 20px 72px;
+    display:flex;
+    justify-content:center;
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  .bg-layer{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:0;
+    transition:opacity .5s ease;
+  }
+  .bg-layer.light{
+    background:
+      radial-gradient(820px 460px at 12% -8%, #ece8ff 0%, transparent 62%),
+      radial-gradient(700px 420px at 92% -4%, #e3f3ff 0%, transparent 58%);
+    opacity:1;
+  }
+  .bg-layer.dark{
+    background:
+      radial-gradient(820px 460px at 12% -8%, #1d1938 0%, transparent 62%),
+      radial-gradient(700px 420px at 92% -4%, #0e2436 0%, transparent 58%);
+    opacity:0;
+  }
+  html[data-theme="dark"] .bg-layer.light{opacity:0}
+  html[data-theme="dark"] .bg-layer.dark{opacity:1}
+
+  .wrap{width:100%;max-width:680px;position:relative;z-index:1}
+
+  /* ---------- Top bar: back to calculator + theme ---------- */
+  .top-bar{
+    position:absolute;
+    top:-42px;
+    left:0;
+    right:0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+
+  .back-link{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    height:38px;
+    padding:0 12px;
+    border-radius:12px;
+    border:1px solid var(--hairline);
+    background:var(--card-bg);
+    color:var(--ink);
+    text-decoration:none;
+    font-size:13px;
+    font-weight:600;
+    box-shadow:var(--card-shadow);
+    transition:background-color .2s, border-color .2s, color .2s, transform .12s;
+  }
+  .back-link:hover{background:var(--soft);transform:translateY(-1px)}
+  .back-link:active{transform:scale(.96)}
+  .back-link svg{color:var(--mute)}
+
+  .theme-toggle{
+    width:38px;height:38px;
+    border:1px solid var(--hairline);
+    border-radius:12px;
+    background:var(--card-bg);
+    color:var(--ink);
+    display:grid;place-items:center;
+    cursor:pointer;
+    box-shadow:var(--card-shadow);
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+    transition: background-color .2s, border-color .2s, color .2s, transform .12s;
+  }
+  .theme-toggle:hover{background:var(--soft);transform:translateY(-1px)}
+  .theme-toggle:active{transform:scale(.94)}
+
+  .theme-toggle .icon-sun{display:none}
+  html[data-theme="dark"] .theme-toggle .icon-moon{display:none}
+  html[data-theme="dark"] .theme-toggle .icon-sun{display:block}
+
+  /* ---------- Header ---------- */
+  .head{text-align:center;margin-bottom:26px}
+
+  .logo{
+    width:52px;height:52px;margin:0 auto 16px;
+    border-radius:17px;
+    display:grid;place-items:center;
+    color:#fff;
+    background:linear-gradient(140deg,#7c6cff,#5b4de0);
+    box-shadow:0 14px 26px -10px rgba(109,94,252,.75);
+  }
+
+  .head h1{
+    margin:0 0 8px;
+    font-size:25px;line-height:1.15;
+    letter-spacing:-.025em;
+    color:var(--ink);
+    font-weight:650;
+  }
+
+  .head p{margin:0;font-size:14px;color:var(--mute)}
+
+  /* ---------- Card ---------- */
+  .card{
+    background:var(--card-bg);
+    border:1px solid var(--hairline);
+    border-radius:20px;
+    padding:20px;
+    margin-bottom:16px;
+    box-shadow:var(--card-shadow);
+  }
+
+  .card-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:2px 4px 14px;
+    margin-bottom:16px;
+    border-bottom:1px solid var(--inner-line);
+  }
+
+  .card-title{
+    display:flex;align-items:center;gap:8px;
+    font-size:13px;font-weight:600;letter-spacing:-.01em;
+    color:var(--ink);
+  }
+  .card-title svg{color:var(--mute)}
+
+  .chip-count{
+    font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    color:var(--accent);
+    background:var(--chip-bg);
+    padding:4px 7px;border-radius:6px;
+  }
+
+  .icon-btn{
+    width:32px;height:32px;border:0;border-radius:10px;
+    background:transparent;color:var(--icon-btn-color);
+    display:grid;place-items:center;cursor:pointer;
+    position:relative;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+    transition: background-color .16s, color .16s, transform .12s;
+  }
+  .icon-btn:hover{background:var(--soft);color:var(--ink)}
+  .icon-btn:active{transform:scale(.94)}
+
+  /* ---------- Form: 2 columns ---------- */
+  .form-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+    margin-bottom:14px;
+  }
+
+  .field{display:flex;flex-direction:column;gap:6px}
+
+  .field-label{
+    font-size:12px;
+    font-weight:600;
+    color:var(--mute);
+    text-transform:uppercase;
+    letter-spacing:.03em;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  .field-label .num{
+    width:18px;height:18px;
+    border-radius:6px;
+    background:var(--chip-bg);
+    color:var(--accent);
+    display:grid;place-items:center;
+    font:600 10px/1 ui-monospace,Menlo,monospace;
+  }
+
+  .text-input{
+    width:100%;
+    height:44px;
+    padding:0 14px;
+    border:1px solid var(--hairline);
+    border-radius:12px;
+    background:var(--card-bg);
+    color:var(--ink);
+    font-family:inherit;
+    font-size:14px;
+    outline:none;
+    transition: border-color .16s, background-color .25s, color .25s;
+  }
+  .text-input::placeholder{color:var(--mute)}
+  .text-input:focus{border-color:var(--accent)}
+
+  .quick-scores{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:6px;
+  }
+
+  .quick-score{
+    height:28px;
+    padding:0 10px;
+    border-radius:8px;
+    border:1px solid var(--hairline);
+    background:var(--soft);
+    color:var(--body);
+    font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    cursor:pointer;
+    position:relative;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+    transition: background-color .15s, color .15s, border-color .15s, transform .1s;
+  }
+  .quick-score:hover{
+    border-color:var(--accent);
+    color:var(--accent);
+    background:var(--soft-hover);
+  }
+  .quick-score:active{transform:scale(.95)}
+
+  /* ---------- Add button ---------- */
+  .add-btn{
+    width:100%;
+    height:44px;
+    padding:0 20px;
+    border:0;
+    border-radius:12px;
+    background:var(--solid-bg);
+    color:var(--solid-fg);
+    font-family:inherit;
+    font-size:14px;
+    font-weight:600;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    cursor:pointer;
+    box-shadow:var(--solid-shadow);
+    position:relative;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+    transition: background-color .16s, color .16s, transform .1s, box-shadow .16s;
+  }
+  .add-btn:hover{background:var(--solid-hover)}
+  .add-btn:active{transform:scale(.98)}
+
+  .form-hint{
+    margin-top:8px;
+    font-size:12px;
+    color:var(--mute);
+    text-align:center;
+  }
+
+  /* ---------- Table ---------- */
+  .table-wrap{
+    overflow-x:auto;
+    border-radius:14px;
+    border:1px solid var(--inner-line);
+  }
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:14px;
+  }
+
+  thead th{
+    text-align:left;
+    padding:11px 14px;
+    font-size:11.5px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--mute);
+    background:var(--soft);
+    border-bottom:1px solid var(--inner-line);
+    white-space:nowrap;
+  }
+
+  thead th.col-num,
+  tbody td.col-num{
+    text-align:right;
+    width:1%;
+    white-space:nowrap;
+  }
+
+  thead th.col-actions,
+  tbody td.col-actions{
+    width:1%;
+    text-align:right;
+    padding-right:10px;
+  }
+
+  tbody td{
+    padding:12px 14px;
+    border-bottom:1px solid var(--inner-line);
+    vertical-align:middle;
+    color:var(--ink);
+  }
+
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr{transition: background-color .15s}
+  tbody tr:hover{background:var(--soft)}
+
+  .player-name{
+    font-weight:600;
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+
+  .player-avatar{
+    width:28px;height:28px;
+    border-radius:9px;
+    background:var(--chip-bg);
+    color:var(--accent);
+    display:grid;place-items:center;
+    font:700 12px/1 ui-monospace,Menlo,monospace;
+    flex:none;
+  }
+
+  .score-pills{
+    display:flex;
+    flex-wrap:wrap;
+    gap:5px;
+  }
+
+  .score-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    height:24px;
+    padding:0 7px;
+    border-radius:7px;
+    background:var(--soft);
+    border:1px solid var(--hairline);
+    font:600 11.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    color:var(--body);
+  }
+
+  .score-pill button{
+    border:0;
+    background:transparent;
+    color:inherit;
+    opacity:.5;
+    cursor:pointer;
+    padding:0;
+    display:grid;
+    place-items:center;
+    position:relative;
+    overflow:hidden;
+    border-radius:4px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .score-pill button:hover{opacity:1}
+
+  .total-cell{
+    font:700 16px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    color:var(--ink);
+    letter-spacing:-.02em;
+  }
+
+  .row-del{
+    width:28px;height:28px;
+    border:0;border-radius:8px;
+    background:transparent;
+    color:var(--icon-btn-color);
+    display:inline-grid;place-items:center;
+    cursor:pointer;
+    position:relative;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+    transition: background-color .15s, color .15s, transform .1s;
+  }
+  .row-del:hover{background:rgba(239,68,68,.12);color:#ef4444}
+  .row-del:active{transform:scale(.9)}
+
+  .empty-table{
+    padding:28px 14px;
+    text-align:center;
+    color:var(--mute);
+    font-size:13.5px;
+  }
+
+  /* ---------- Summary ---------- */
+  .summary{
+    position:relative;overflow:hidden;
+    border-radius:20px;padding:22px 24px 24px;
+    background:var(--sum-bg);
+    color:var(--sum-value);
+    border:1px solid var(--sum-border);
+    box-shadow:var(--sum-shadow);
+  }
+
+  .summary::after{
+    content:"";
+    position:absolute;right:-70px;top:-90px;
+    width:250px;height:250px;border-radius:50%;
+    background:radial-gradient(circle,var(--sum-glow),transparent 68%);
+    pointer-events:none;
+    transition: background .25s ease;
+  }
+
+  .sum-top{
+    display:flex;align-items:center;justify-content:space-between;
+    position:relative;z-index:1;
+  }
+
+  .sum-label{
+    font-size:12.5px;font-weight:500;letter-spacing:.02em;
+    color:var(--sum-label);
+  }
+
+  .sum-icon{
+    width:30px;height:30px;border-radius:10px;
+    display:grid;place-items:center;
+    background:var(--sum-icon-bg);
+    color:var(--sum-icon-color);
+  }
+
+  .sum-value{
+    position:relative;z-index:1;
+    margin:12px 0 8px;
+    font:700 44px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+    letter-spacing:-.045em;
+    color:var(--sum-value);
+  }
+  .sum-value span{
+    font-size:16px;font-weight:500;letter-spacing:0;
+    color:var(--sum-unit);margin-left:8px;
+  }
+
+  .sum-sub{
+    position:relative;z-index:1;
+    font-size:12.5px;
+    color:var(--sum-label);
+  }
+
+  /* ================= Ripple / Ring ================= */
+  .ripple{
+    position:absolute;
+    border-radius:50%;
+    background:currentColor;
+    opacity:.35;
+    pointer-events:none;
+    transform:scale(0);
+    animation:ripple-expand 600ms cubic-bezier(.22,.61,.36,1) forwards;
+    will-change:transform,opacity;
+  }
+
+  @keyframes ripple-expand{
+    0%{ transform:scale(0); opacity:.35; }
+    100%{ transform:scale(1); opacity:0; }
+  }
+
+  .btn-ring{
+    position:fixed;
+    pointer-events:none;
+    z-index:9999;
+    border:2px solid var(--accent);
+    box-sizing:border-box;
+    animation:ring-expand 680ms cubic-bezier(.22,.61,.36,1) forwards;
+    will-change:transform,opacity;
+  }
+
+  @keyframes ring-expand{
+    0%{ transform:scale(1); opacity:.5; }
+    100%{ transform:scale(1.65); opacity:0; }
+  }
+
+  @media (max-width:520px){
+    body{padding:56px 14px 56px}
+    .top-bar{top:-44px}
+    .back-link{padding:0 10px;font-size:12.5px}
+    .form-grid{grid-template-columns:1fr}
+    .sum-value{font-size:38px}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-layer light" aria-hidden="true"></div>
+<div class="bg-layer dark" aria-hidden="true"></div>
+
+<div class="wrap">
+
+  <div class="top-bar">
+    <a class="back-link" href="calculator.html" title="К калькулятору">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 19l-7-7l7-7m7 7H5"/>
+      </svg>
+      Калькулятор
+    </a>
+
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Переключить тему" title="Сменить тему">
+      <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>
+      </svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+      </svg>
+    </button>
+  </div>
+
+  <header class="head">
+    <div class="logo">
+      <svg viewBox="0 0 256 256" width="26" height="26" aria-hidden="true">
+        <path fill="currentColor" d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24m45.66 85.66l-56 56a8 8 0 0 1-11.32 0l-24-24a8 8 0 0 1 11.32-11.32L112 148.69l50.34-50.35a8 8 0 0 1 11.32 11.32"/>
+      </svg>
+    </div>
+    <h1>Счёт баллов для Домино</h1>
+    <p>Введите имя и баллы — в таблице они сразу суммируются</p>
+  </header>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="5" y="3" width="14" height="18" rx="2"/>
+          <path d="M5 17h14"/>
+        </svg>
+        <span>Добавить запись</span>
+        <span class="chip-count" id="countChip">0</span>
+      </div>
+
+      <button class="icon-btn" id="clearBtn" type="button" aria-label="Сбросить всё" title="Сбросить всё">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 0 1 9-9a9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+          <path d="M21 3v5h-5m5 4a9 9 0 0 1-9 9a9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+          <path d="M8 16H3v5"/>
+        </svg>
+      </button>
+    </div>
+
+    <form id="scoreForm" autocomplete="off">
+      <div class="form-grid">
+        <div class="field">
+          <label class="field-label" for="playerInput">
+            <span class="num">1</span>
+            Имя игрока
+          </label>
+          <input
+            class="text-input"
+            type="text"
+            id="playerInput"
+            placeholder="Например: Игрок 1"
+            maxlength="40"
+          >
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="pointsInput">
+            <span class="num">2</span>
+            Баллы (мин. 1)
+          </label>
+          <input
+            class="text-input"
+            type="number"
+            id="pointsInput"
+            placeholder="Например: 15"
+            min="1"
+            step="1"
+          >
+          <div class="quick-scores" aria-label="Быстрый выбор баллов">
+            <button type="button" class="quick-score" data-val="1">1</button>
+            <button type="button" class="quick-score" data-val="10">10</button>
+            <button type="button" class="quick-score" data-val="15">15</button>
+            <button type="button" class="quick-score" data-val="20">20</button>
+            <button type="button" class="quick-score" data-val="25">25</button>
+            <button type="button" class="quick-score" data-val="30">30</button>
+            <button type="button" class="quick-score" data-val="50">50</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="add-btn" type="submit">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14m-7-7v14"/>
+        </svg>
+        Добавить
+      </button>
+      <div class="form-hint">Если имя уже есть в таблице — баллы прибавятся к его сумме</div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <path d="M3 9h18M9 21V9"/>
+        </svg>
+        <span>Таблица результатов</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Игрок</th>
+            <th>Добавленные баллы</th>
+            <th class="col-num">Итого</th>
+            <th class="col-actions"></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr>
+            <td colspan="4" class="empty-table">Пока нет записей — добавьте первого игрока</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="summary">
+    <div class="sum-top">
+      <span class="sum-label">Общая сумма баллов</span>
+      <span class="sum-icon">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/>
+        </svg>
+      </span>
+    </div>
+
+    <div class="sum-value" id="grandTotal">0<span>баллов</span></div>
+    <div class="sum-sub" id="leaderInfo">Лидер пока не определён</div>
+  </section>
+
+</div>
+
+<script>
+  /* ================= Тема с круговой волной ================= */
+  const themeToggle = document.getElementById('themeToggle');
+  const root = document.documentElement;
+  const THEME_KEY = 'grade-calc-theme';
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let themeBusy = false;
+
+  function switchTheme(btn) {
+    if (themeBusy) return;
+
+    const current = root.getAttribute('data-theme');
+    const next = current === 'dark' ? 'light' : 'dark';
+
+    function applyTheme() {
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    }
+
+    if (!document.startViewTransition || reduceMotion) {
+      applyTheme();
+      return;
+    }
+
+    themeBusy = true;
+
+    const rect = btn.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const r = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    const transition = document.startViewTransition(() => {
+      root.classList.add('theme-changing');
+      applyTheme();
+    });
+
+    transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${r}px at ${x}px ${y}px)`
+          ]
+        },
+        {
+          duration: 560,
+          easing: 'cubic-bezier(.4, 0, .2, 1)',
+          fill: 'both',
+          pseudoElement: '::view-transition-new(root)'
+        }
+      );
+    }).catch(() => {});
+
+    transition.finished.finally(() => {
+      root.classList.remove('theme-changing');
+      themeBusy = false;
+    });
+  }
+
+  themeToggle.addEventListener('click', () => switchTheme(themeToggle));
+
+  /* ================= Ripple / Ring ================= */
+  const RING_TARGETS = '.add-btn, .quick-score, .icon-btn, .row-del, .del-score, .back-link';
+
+  function createRipple(el, clientX, clientY) {
+    const rect = el.getBoundingClientRect();
+    const size = Math.hypot(rect.width, rect.height) * 2;
+    const x = (clientX - rect.left) - size / 2;
+    const y = (clientY - rect.top) - size / 2;
+
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    ripple.style.width = size + 'px';
+    ripple.style.height = size + 'px';
+    ripple.style.left = x + 'px';
+    ripple.style.top = y + 'px';
+    el.appendChild(ripple);
+
+    ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+    setTimeout(() => ripple.remove(), 750);
+  }
+
+  function createRing(el) {
+    if (!el.matches(RING_TARGETS)) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return;
+    const cs = getComputedStyle(el);
+    const radius = parseFloat(cs.borderTopLeftRadius) || 12;
+
+    const ring = document.createElement('span');
+    ring.className = 'btn-ring';
+    ring.style.left = rect.left + 'px';
+    ring.style.top = rect.top + 'px';
+    ring.style.width = rect.width + 'px';
+    ring.style.height = rect.height + 'px';
+    ring.style.borderRadius = radius + 'px';
+    document.body.appendChild(ring);
+
+    ring.addEventListener('animationend', () => ring.remove(), { once: true });
+    setTimeout(() => ring.remove(), 800);
+  }
+
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('button, a.back-link');
+    if (!el || el.disabled) return;
+    if (el.classList.contains('theme-toggle')) return;
+    createRipple(el, e.clientX, e.clientY);
+    createRing(el);
+  });
+
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('button, a.back-link');
+    if (!el || el.disabled) return;
+    if (el.classList.contains('theme-toggle')) return;
+    if (e.detail === 0) {
+      const rect = el.getBoundingClientRect();
+      createRipple(el, rect.left + rect.width / 2, rect.top + rect.height / 2);
+      createRing(el);
+    }
+  });
+
+  /* ================= Данные ================= */
+  const STORAGE_KEY = 'domino-score-calc-data';
+  let players = [];
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) players = parsed;
+      }
+    } catch (e) {}
+  }
+
+  function saveData() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(players));
+    } catch (e) {}
+  }
+
+  const scoreForm = document.getElementById('scoreForm');
+  const playerInput = document.getElementById('playerInput');
+  const pointsInput = document.getElementById('pointsInput');
+  const tableBody = document.getElementById('tableBody');
+  const countChip = document.getElementById('countChip');
+  const grandTotal = document.getElementById('grandTotal');
+  const leaderInfo = document.getElementById('leaderInfo');
+  const clearBtn = document.getElementById('clearBtn');
+
+  function getPlayerTotal(p) {
+    return p.scores.reduce((s, v) => s + v, 0);
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function render() {
+    const sorted = [...players].sort((a, b) => getPlayerTotal(b) - getPlayerTotal(a));
+    countChip.textContent = players.length;
+
+    if (sorted.length === 0) {
+      tableBody.innerHTML = '<tr><td colspan="4" class="empty-table">Пока нет записей — добавьте первого игрока</td></tr>';
+    } else {
+      tableBody.innerHTML = sorted.map((p, idx) => {
+        const total = getPlayerTotal(p);
+        const letter = (p.name.trim()[0] || '?').toUpperCase();
+
+        const pills = p.scores.map((val, scoreIdx) => `
+          <span class="score-pill">
+            +${val}
+            <button type="button" class="del-score" data-player="${idx}" data-score="${scoreIdx}" aria-label="Удалить ${val}">
+              <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor"
+                   stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6L6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </span>
+        `).join('');
+
+        return `
+          <tr>
+            <td>
+              <div class="player-name">
+                <span class="player-avatar">${letter}</span>
+                <span>${escapeHtml(p.name)}</span>
+              </div>
+            </td>
+            <td>
+              <div class="score-pills">${pills}</div>
+            </td>
+            <td class="col-num total-cell">${total}</td>
+            <td class="col-actions">
+              <button type="button" class="row-del" data-del-player="${idx}" title="Удалить игрока" aria-label="Удалить игрока ${escapeHtml(p.name)}">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 11v6m4-6v6m5-11v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    const totalAll = players.reduce((sum, p) => sum + getPlayerTotal(p), 0);
+    grandTotal.innerHTML = `${totalAll}<span>баллов</span>`;
+
+    if (sorted.length === 0) {
+      leaderInfo.textContent = 'Лидер пока не определён';
+    } else {
+      const top = getPlayerTotal(sorted[0]);
+      const leaders = sorted.filter(p => getPlayerTotal(p) === top);
+      if (leaders.length === 1) {
+        leaderInfo.textContent = `Лидер: ${sorted[0].name} — ${top} балл(ов)`;
+      } else {
+        leaderInfo.textContent = `Ничья за 1-е место: ${leaders.map(l => l.name).join(', ')} — ${top} балл(ов)`;
+      }
+    }
+  }
+
+  function addEntry(name, points) {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    if (!Number.isInteger(points) || points < 1) return;
+
+    const existing = players.find(p => p.name.toLowerCase() === trimmed.toLowerCase());
+    if (existing) {
+      existing.scores.push(points);
+    } else {
+      players.push({
+        name: trimmed,
+        scores: [points]
+      });
+    }
+
+    saveData();
+    render();
+  }
+
+  scoreForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = playerInput.value.trim();
+    const points = Number(pointsInput.value);
+
+    if (!name) {
+      playerInput.focus();
+      return;
+    }
+    if (pointsInput.value === '' || !Number.isInteger(points) || points < 1) {
+      pointsInput.focus();
+      pointsInput.select();
+      return;
+    }
+
+    addEntry(name, points);
+    pointsInput.value = '';
+    pointsInput.focus();
+  });
+
+  document.querySelectorAll('.quick-score').forEach(btn => {
+    btn.addEventListener('click', () => {
+      pointsInput.value = btn.dataset.val;
+      pointsInput.focus();
+    });
+  });
+
+  tableBody.addEventListener('click', (e) => {
+    const delScore = e.target.closest('.del-score');
+    if (delScore) {
+      const pIdx = Number(delScore.dataset.player);
+      const sIdx = Number(delScore.dataset.score);
+      const sorted = [...players].sort((a, b) => getPlayerTotal(b) - getPlayerTotal(a));
+      const targetPlayer = sorted[pIdx];
+      if (!targetPlayer) return;
+
+      const origIdx = players.indexOf(targetPlayer);
+      if (origIdx === -1) return;
+
+      players[origIdx].scores.splice(sIdx, 1);
+
+      if (players[origIdx].scores.length === 0) {
+        players.splice(origIdx, 1);
+      }
+
+      saveData();
+      render();
+      return;
+    }
+
+    const delPlayer = e.target.closest('.row-del');
+    if (delPlayer) {
+      const pIdx = Number(delPlayer.dataset.delPlayer);
+      const sorted = [...players].sort((a, b) => getPlayerTotal(b) - getPlayerTotal(a));
+      const targetPlayer = sorted[pIdx];
+      if (!targetPlayer) return;
+      const origIdx = players.indexOf(targetPlayer);
+      if (origIdx !== -1) {
+        players.splice(origIdx, 1);
+        saveData();
+        render();
+      }
+    }
+  });
+
+  clearBtn.addEventListener('click', () => {
+    if (players.length === 0) return;
+    if (confirm('Сбросить все результаты?')) {
+      players = [];
+      saveData();
+      render();
+    }
+  });
+
+  loadData();
+  render();
+</script>
+</body>
+</html>
