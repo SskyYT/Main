@@ -36,6 +36,11 @@
     --chip-bg:#f1eeff;
     --accent:#6d5efc;
 
+    --solid-bg:#16151d;
+    --solid-fg:#ffffff;
+    --solid-hover:#2a2838;
+    --solid-shadow:0 12px 22px -12px rgba(22,21,29,.7);
+
     --icon-btn-color:#b6b2c4;
   }
 
@@ -59,10 +64,47 @@
     --chip-bg:#282242;
     --accent:#8b7eff;
 
+    --solid-bg:#f4f3f8;
+    --solid-fg:#16151d;
+    --solid-hover:#ffffff;
+    --solid-shadow:0 12px 22px -12px rgba(0,0,0,.8);
+
     --icon-btn-color:#6f6b82;
   }
 
   *{box-sizing:border-box}
+
+  *, *::before, *::after{
+    transition-property: background-color, border-color, color, box-shadow, fill, stroke, opacity;
+    transition-duration: .38s;
+    transition-timing-function: ease;
+  }
+
+  html, body{
+    transition: background-color .45s ease, color .45s ease;
+  }
+
+  /* Во время View Transition отключаем CSS-переходы,
+     чтобы снимок нового кадра снимался сразу в финальных цветах */
+  html.theme-changing *,
+  html.theme-changing *::before,
+  html.theme-changing *::after,
+  html.theme-changing,
+  html.theme-changing body{
+    transition: none !important;
+  }
+
+  /* ===== View Transitions: круговая волна из кнопки ===== */
+  ::view-transition-old(root),
+  ::view-transition-new(root){
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(root){ z-index: 1; }
+  ::view-transition-new(root){
+    z-index: 2;
+    clip-path: circle(0px at 50vw 50vh);
+  }
 
   body{
     margin:0;
@@ -77,7 +119,6 @@
     padding:56px 20px 72px;
     display:flex;
     justify-content:center;
-    transition:background-color .25s ease, color .25s ease;
   }
 
   .wrap{width:100%;max-width:640px;position:relative}
@@ -193,6 +234,8 @@
     display:grid;place-items:center;
     cursor:pointer;
     box-shadow:var(--card-shadow);
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
     transition:background-color .2s, border-color .2s, color .2s, transform .12s;
   }
   .theme-toggle:hover{background:var(--soft);transform:translateY(-1px)}
@@ -319,7 +362,7 @@
     font-family:inherit;font-size:13px;font-weight:500;
     color:var(--body);
     cursor:pointer;
-    transition:background .16s,color .16s;
+    transition:background-color .16s, color .16s;
   }
   .seg-btn:hover{background:var(--soft);color:var(--ink)}
   .seg-btn.active{background:var(--ink);color:var(--card-bg)}
@@ -394,7 +437,7 @@
     display:grid;place-items:center;
     color:var(--mute);
     background:var(--soft);
-    transition:background .16s, color .16s, transform .16s;
+    transition:background-color .16s, color .16s, transform .16s;
   }
   .tool-card:hover .tool-arrow{
     background:var(--accent);
@@ -470,7 +513,7 @@
     </div>
 
     <h1>Главная страница</h1>
-    <p>Выберите нужный инструмент — пока доступен калькулятор среднего балла</p>
+    <p>Выберите нужный инструмент — доступно уже два калькулятора</p>
   </header>
 
   <section class="card">
@@ -483,7 +526,7 @@
           <rect x="13" y="13" width="8" height="8" rx="2"></rect>
         </svg>
         <span>Выбор</span>
-        <span class="chip-count" id="toolCount">1</span>
+        <span class="chip-count" id="toolCount">2</span>
       </div>
     </div>
 
@@ -506,10 +549,13 @@
       <div class="segmented" role="group" aria-label="Категории">
         <button type="button" class="seg-btn active" data-cat="all">Все</button>
         <button type="button" class="seg-btn" data-cat="study">Учёба</button>
+        <button type="button" class="seg-btn" data-cat="game">Игры</button>
       </div>
     </div>
 
     <div class="tool-list" id="toolList">
+
+      <!-- Калькулятор среднего балла -->
       <a
         class="tool-card"
         href="calculator.html"
@@ -541,6 +587,45 @@
           </svg>
         </span>
       </a>
+
+      <!-- Счёт баллов для Домино -->
+      <a
+        class="tool-card"
+        href="domino.html"
+        data-title="счёт баллов домино игра игроки сумма лидер"
+        data-cat="game"
+      >
+        <span class="tool-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="6" y="3" width="12" height="18" rx="2"/>
+            <path d="M6 12h12"/>
+            <circle cx="9.5" cy="7.5" r="0.9" fill="currentColor" stroke="none"/>
+            <circle cx="14.5" cy="7.5" r="0.9" fill="currentColor" stroke="none"/>
+            <circle cx="12" cy="9.5" r="0.9" fill="currentColor" stroke="none"/>
+            <circle cx="9.5" cy="16.5" r="0.9" fill="currentColor" stroke="none"/>
+            <circle cx="14.5" cy="16.5" r="0.9" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
+
+        <span class="tool-info">
+          <span class="tool-name">
+            Счёт баллов для Домино
+            <span class="tool-badge">Доступно</span>
+          </span>
+          <span class="tool-desc">
+            Игроки, баллы от 1, сумма в таблице и определение лидера
+          </span>
+        </span>
+
+        <span class="tool-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14m-7-7l7 7l-7 7"/>
+          </svg>
+        </span>
+      </a>
+
     </div>
 
     <div class="empty-state" id="emptyState" hidden>
@@ -551,17 +636,69 @@
 </div>
 
 <script>
-  /* ================= Тема ================= */
+  /* ================= Тема с круговой волной ================= */
   const themeToggle = document.getElementById('themeToggle');
   const root = document.documentElement;
   const THEME_KEY = 'grade-calc-theme';
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  themeToggle.addEventListener('click', () => {
+  let themeBusy = false;
+
+  function switchTheme(btn) {
+    if (themeBusy) return;
+
     const current = root.getAttribute('data-theme');
     const next = current === 'dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme', next);
-    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
-  });
+
+    function applyTheme() {
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    }
+
+    if (!document.startViewTransition || reduceMotion) {
+      applyTheme();
+      return;
+    }
+
+    themeBusy = true;
+
+    const rect = btn.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const r = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    const transition = document.startViewTransition(() => {
+      root.classList.add('theme-changing');
+      applyTheme();
+    });
+
+    transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${r}px at ${x}px ${y}px)`
+          ]
+        },
+        {
+          duration: 560,
+          easing: 'cubic-bezier(.4, 0, .2, 1)',
+          fill: 'both',
+          pseudoElement: '::view-transition-new(root)'
+        }
+      );
+    }).catch(() => {});
+
+    transition.finished.finally(() => {
+      root.classList.remove('theme-changing');
+      themeBusy = false;
+    });
+  }
+
+  themeToggle.addEventListener('click', () => switchTheme(themeToggle));
 
   /* ================= Пароль ================= */
   const PASSWORD_HASH = 'c364a32bca946aad259a6fcdf48c897a518cbca80672cb00370a639e88352b8b';
